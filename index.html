@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🦾 LUKE AI - Iron Man Suit Control</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #0a0a0a;
+            color: #00ff41;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            background: #111;
+            border: 2px solid #00ff41;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 0 60px rgba(0, 255, 65, 0.15);
+            max-height: 98vh;
+            overflow-y: auto;
+        }
+
+        .container::-webkit-scrollbar { width: 6px; }
+        .container::-webkit-scrollbar-track { background: #111; }
+        .container::-webkit-scrollbar-thumb { background: #00ff41; border-radius: 3px; }
+
+        .header {
+            text-align: center;
+            border-bottom: 1px solid #00ff41;
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+        }
+
+        .header h1 {
+            font-size: 2.2em;
+            color: #00ff41;
+            text-shadow: 0 0 30px rgba(0, 255, 65, 0.3);
+        }
+
+        .header .subtitle {
+            color: #888;
+            font-size: 0.85em;
+            margin-top: 3px;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 15px;
+            background: #1a1a1a;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 0.8em;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status-dot.green { background: #00ff41; box-shadow: 0 0 15px #00ff41; }
+        .status-dot.red { background: #ff0040; box-shadow: 0 0 15px #ff0040; }
+        .status-dot.pulse { animation: pulse 1s infinite; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+
+        .voice-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 5px 15px;
+            background: #1a1a1a;
+            border-radius: 20px;
+            border: 1px solid #333;
+        }
+
+        .voice-indicator .mic-icon {
+            font-size: 1.2em;
+            transition: all 0.3s;
+        }
+
+        .voice-indicator .mic-icon.listening {
+            color: #ff0040;
+            animation: pulse 0.5s infinite;
+        }
+
+        .suit-display {
+            background: #1a1a1a;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+            text-align: center;
+            border: 1px solid #333;
+            min-height: 150px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .suit-display .suit-icon {
+            font-size: 3.5em;
+            margin-bottom: 5px;
+            transition: all 0.3s;
+        }
+
+        .suit-display .suit-icon.pulse {
+            animation: pulse 1.5s infinite;
+        }
+
+        .suit-display .suit-status-text {
+            color: #00ff41;
+            font-size: 1.1em;
+            font-weight: bold;
+        }
+
+        .suit-display .suit-details {
+            color: #888;
+            font-size: 0.8em;
+            margin-top: 5px;
+        }
+
+        .charge-bar-container {
+            background: #1a1a1a;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+
+        .charge-bar-label {
+            display: flex;
+            justify-content: space-between;
+            color: #888;
+            font-size: 0.8em;
+            margin-bottom: 4px;
+        }
+
+        .charge-bar {
+            width: 100%;
+            height: 18px;
+            background: #222;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid #333;
+        }
+
+        .charge-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #00ff41, #ffd700, #ff0040);
+            border-radius: 10px;
+            transition: width 0.3s ease;
+        }
+
+        .chat-area {
+            background: #1a1a1a;
+            border-radius: 15px;
+            padding: 12px;
+            height: 200px;
+            overflow-y: auto;
+            margin-bottom: 12px;
+            border: 1px solid #333;
+            font-size: 0.85em;
+            scroll-behavior: smooth;
+        }
+
+        .chat-area::-webkit-scrollbar { width: 6px; }
+        .chat-area::-webkit-scrollbar-track { background: #111; }
+        .chat-area::-webkit-scrollbar-thumb { background: #00ff41; border-radius: 3px; }
+
+        .chat-message {
+            margin-bottom: 5px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .chat-message.user { color: #00bfff; text-align: right; }
+        .chat-message.luke { color: #00ff41; border-left: 3px solid #00ff41; padding-left: 12px; }
+        .chat-message.system { color: #ffd700; text-align: center; font-style: italic; }
+        .chat-message.error { color: #ff0040; text-align: center; }
+        .chat-message .time { color: #555; font-size: 0.65em; }
+
+        .input-area {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 12px 18px;
+            background: #1a1a1a;
+            border: 2px solid #333;
+            border-radius: 10px;
+            color: #00ff41;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95em;
+            outline: none;
+            transition: border-color 0.3s;
+            min-width: 150px;
+        }
+
+        .input-area input:focus {
+            border-color: #00ff41;
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.1);
+        }
+
+        .input-area input::placeholder { color: #555; }
+
+        .input-area button {
+            padding: 12px 22px;
+            background: #00ff41;
+            color: #0a0a0a;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        .input-area button:hover {
+            background: #00cc33;
+            transform: scale(1.02);
+            box-shadow: 0 0 30px rgba(0, 255, 65, 0.3);
+        }
+
+        .input-area button:active { transform: scale(0.95); }
+
+        .input-area button.voice-btn {
+            background: #ff0040;
+            color: white;
+            min-width: 60px;
+        }
+
+        .input-area button.voice-btn:hover {
+            background: #cc0033;
+            box-shadow: 0 0 30px rgba(255, 0, 64, 0.3);
+        }
+
+        .input-area button.voice-btn.listening {
+            background: #ff0040;
+            animation: pulse 0.5s infinite;
+        }
+
+        .quick-commands {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 12px;
+            justify-content: center;
+        }
+
+        .quick-commands button {
+            padding: 6px 14px;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 6px;
+            color: #888;
+            font-family: 'Courier New', monospace;
+            font-size: 0.7em;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .quick-commands button:hover {
+            border-color: #00ff41;
+            color: #00ff41;
+            background: #222;
+        }
+
+        @media (max-width: 600px) {
+            .container { padding: 12px; }
+            .header h1 { font-size: 1.5em; }
+            .status-bar { font-size: 0.65em; }
+            .input-area input { font-size: 0.85em; padding: 10px 14px; }
+            .input-area button { padding: 10px 16px; font-size: 0.8em; }
+            .chat-area { height: 150px; }
+            .suit-display { min-height: 120px; }
+            .suit-display .suit-icon { font-size: 2.5em; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>🦾 LUKE AI</h1>
+        <div class="subtitle">Voice Controlled Iron Man Suit - Mr. Dark Edition</div>
+    </div>
+
+    <div class="status-bar">
+        <span class="status-item">
+            <span class="status-dot green pulse" id="statusDot"></span>
+            <span id="statusText">ONLINE</span>
+        </span>
+        <span class="status-item">🦾 <span id="suitStatus">STANDBY</span></span>
+        <span class="status-item">⚡ <span id="chargeLevel">0%</span></span>
+        <span class="status-item">🛡️ <span id="shieldStatus">OFF</span></span>
+        <span class="status-item">🔐 <span id="lockStatus">LOCKED</span></span>
+        <span class="status-item voice-indicator">
+            <span class="mic-icon" id="micIcon">🎤</span>
+            <span id="voiceStatus">Click mic to speak</span>
+        </span>
+    </div>
+
+    <div class="suit-display" id="suitDisplay">
+        <div class="suit-icon pulse" id="suitIcon">🦾</div>
+        <div class="suit-status-text" id="suitStatusText">SUIT STANDBY</div>
+        <div class="suit-details" id="suitDetails">Say "Iron Man suit unlock" to begin</div>
+    </div>
+
+    <div class="charge-bar-container">
+        <div class="charge-bar-label">
+            <span>⚡ POWER CHARGE</span>
+            <span id="chargePercent">0%</span>
+        </div>
+        <div class="charge-bar">
+            <div class="charge-bar-fill" id="chargeBarFill"></div>
+        </div>
+    </div>
+
+    <div class="chat-area" id="chatArea">
+        <div class="chat-message system">🦾 LUKE AI initialized...</div>
+        <div class="chat-message system">🔐 Voice lock active - Only Mr. Dark can unlock</div>
+        <div class="chat-message luke">Welcome, Mr. Dark. Click 🎤 and speak to me!</div>
+        <div class="chat-message luke">Say "Iron Man suit unlock" to begin.</div>
+    </div>
+
+    <div class="input-area">
+        <input type="text" id="commandInput" placeholder="Type a command or click 🎤 to speak..." autofocus>
+        <button id="sendButton">SEND</button>
+        <button class="voice-btn" id="voiceButton">🎤</button>
+    </div>
+
+    <div class="quick-commands">
+        <button onclick="sendQuick('Iron Man suit unlock')">🔓 UNLOCK</button>
+        <button onclick="sendQuick('Assemble suit')">🦾 SUIT</button>
+        <button onclick="sendQuick('Fight mode')">⚔️ FIGHT</button>
+        <button onclick="sendQuick('Protect mode')">🛡️ PROTECT</button>
+        <button onclick="sendQuick('Charge mode')">⚡ CHARGE</button>
+        <button onclick="sendQuick('Fly me home')">🛩️ FLY HOME</button>
+        <button onclick="sendQuick('Suit status')">📊 STATUS</button>
+        <button onclick="sendQuick('Help')">📋 HELP</button>
+    </div>
+</div>
+
+<script>
+class LukeAI {
+    constructor() {
+        this.name = "Luke";
+        this.owner = "Mr. Dark";
+        this.status = "ONLINE";
+        this.synth = window.speechSynthesis;
+        this.voice = null;
+        this.initVoice();
+        this.recognition = null;
+        this.initSpeechRecognition();
+        this.voiceLock = { locked: true, securityPhrase: "Iron Man suit unlock", hackAttempts: 0, maxAttempts: 3 };
+        this.suit = { assembled: false, power: false, mask: "closed", flight: false, fightMode: false, protectMode: false, shield: false, charge: 0, maxCharge: 400 };
+        this.isListening = false;
+        this.addSystemMessage("🦾 LUKE AI initialized...");
+        this.addSystemMessage("🔐 Voice lock active - Only Mr. Dark can unlock");
+        this.addLukeMessage("Welcome, Mr. Dark. Click 🎤 and speak to me!");
+        this.addLukeMessage("Say 'Iron Man suit unlock' to begin.");
+        this.updateUI();
+        this.speak("Welcome, Mr. Dark. I'm ready to serve you.");
+    }
+
+    initVoice() {
+        if (!this.synth) return;
+        const getMaleVoice = () => {
+            const voices = this.synth.getVoices();
+            const maleNames = ['David', 'Google UK English Male', 'Microsoft David', 'Daniel', 'Alex', 'Fred'];
+            for (let name of maleNames) { const found = voices.find(v => v.name.includes(name)); if (found) return found; }
+            return voices.find(v => v.lang.startsWith('en')) || voices[0] || null;
+        };
+        this.voice = getMaleVoice();
+        if (!this.voice) { this.synth.onvoiceschanged = () => { this.voice = getMaleVoice(); }; }
+    }
+
+    speak(text) {
+        if (!this.synth) { console.log('🔊', text); return; }
+        this.synth.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 0.95; utterance.pitch = 1.1; utterance.volume = 1.0; utterance.lang = 'en-US';
+        if (this.voice) utterance.voice = this.voice;
+        this.synth.speak(utterance);
+        this.addLukeMessage(text);
+    }
+
+    initSpeechRecognition() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) { this.addErrorMessage("⚠️ Speech recognition not supported."); return; }
+        this.recognition = new SR();
+        this.recognition.lang = 'en-US';
+        this.recognition.continuous = false;
+        this.recognition.interimResults = false;
+        this.recognition.maxAlternatives = 1;
+        this.recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            this.addUserMessage(`🎤 ${transcript}`);
+            this.addSystemMessage("🔊 Processing...");
+            this.processCommand(transcript);
+            this.stopListening();
+        };
+        this.recognition.onerror = (event) => {
+            if (event.error === 'not-allowed') this.addErrorMessage("⚠️ Please allow microphone access.");
+            else if (event.error === 'no-speech') this.addSystemMessage("🔊 I didn't hear anything. Try again.");
+            this.stopListening();
+        };
+        this.recognition.onend = () => { this.stopListening(); };
+    }
+
+    startListening() {
+        if (!this.recognition) { this.addErrorMessage("⚠️ Speech recognition not available."); return; }
+        if (this.isListening) { this.stopListening(); return; }
+        try {
+            this.recognition.start();
+            this.isListening = true;
+            document.getElementById('micIcon').className = 'mic-icon listening';
+            document.getElementById('micIcon').textContent = '🔴';
+            document.getElementById('voiceStatus').textContent = '🔴 Listening...';
+            document.getElementById('voiceButton').className = 'voice-btn listening';
+            this.addSystemMessage("🔴 Listening... Speak now!");
+        } catch(e) { this.stopListening(); }
+    }
+
+    stopListening() {
+        if (this.recognition) try { this.recognition.stop(); } catch(e){}
+        this.isListening = false;
+        document.getElementById('micIcon').className = 'mic-icon';
+        document.getElementById('micIcon').textContent = '🎤';
+        document.getElementById('voiceStatus').textContent = 'Click mic to speak';
+        document.getElementById('voiceButton').className = 'voice-btn';
+    }
+
+    addSystemMessage(text) { this.addMessage(text, 'system'); }
+    addLukeMessage(text) { this.addMessage(text, 'luke'); }
+    addUserMessage(text) { this.addMessage(text, 'user'); }
+    addErrorMessage(text) { this.addMessage(text, 'error'); }
+
+    addMessage(text, type) {
+        const chat = document.getElementById('chatArea');
+        const msg = document.createElement('div');
+        msg.className = `chat-message ${type}`;
+        const time = new Date().toLocaleTimeString();
+        msg.innerHTML = `<span class="time">[${time}]</span> ${text}`;
+        chat.appendChild(msg);
+        chat.scrollTop = chat.scrollHeight;
+    }
+
+    unlockSuit(command) {
+        if (command.toLowerCase().includes(this.voiceLock.securityPhrase.toLowerCase())) {
+            this.voiceLock.locked = false;
+            this.voiceLock.hackAttempts = 0;
+            this.suit.power = true;
+            this.speak("🔓 SUIT UNLOCKED! Voice authentication successful!");
+            this.speak("Welcome, Mr. Dark! Suit is now under your full control.");
+            this.updateUI();
+            return true;
+        } else {
+            this.voiceLock.hackAttempts++;
+            this.speak(`🔒 ACCESS DENIED! Attempt ${this.voiceLock.hackAttempts} of ${this.voiceLock.maxAttempts}`);
+            if (this.voiceLock.hackAttempts >= this.voiceLock.maxAttempts) {
+                this.speak("🚨 SECURITY BREACH DETECTED! SUIT LOCKED DOWN!");
+                this.voiceLock.locked = true;
+                this.suit.power = false;
+            }
+            this.updateUI();
+            return false;
+        }
+    }
+
+    processCommand(command) {
+        command = command.trim();
+        if (!command) return;
+        if (this.voiceLock.locked) {
+            if (command.toLowerCase().includes("unlock")) { this.unlockSuit(command); return; }
+            this.speak("🔒 Suit is locked! Say 'Iron Man suit unlock' to unlock.");
+            return;
+        }
+        const cmd = command.toLowerCase();
+        if (cmd.includes("assemble suit")) {
+            this.suit.assembled = true;
+            this.suit.power = true;
+            this.speak("🦾 SUIT ASSEMBLED! Power systems online!");
+            this.updateUI();
+            return;
+        }
+        if (cmd.includes("power on")) {
+            this.suit.power = true;
+            this.speak("⚡ Suit power ON!");
+            this.updateUI();
+            return;
+        }
+        if (cmd.includes("power off")) {
+            this.suit.power = false;
+            this.suit.fightMode = false;
+            this.suit.shield = false;
+            this.speak("🔋 Suit power OFF.");
+            this.updateUI();
+            return;
+        }
+        if (cmd.includes("charge mode")) {
+            this.chargeUp(400);
+            return;
+        }
+        if (cmd.includes("fight mode")) {
+            this.suit.fightMode = true;
+            this.suit.shield = true;
+            this.speak("⚔️ FIGHT MODE ACTIVATED!");
+            this.updateUI();
+            return;
+        }
+        if (cmd.includes("protect mode")) {
+            this.suit.shield = true;
+            this.speak("🛡️ PROTECT MODE ACTIVATED!");
+            this.updateUI();
+            return;
+        }
+        if (cmd.includes("shoot beam")) {
+            this.speak("✋ FIRING BEAMS!");
+            return;
+        }
+        if (cmd.includes("fly me home")) {
+            this.speak("🛩️ FLYING HOME!");
+            return;
+        }
+        if (cmd.includes("suit status")) {
+            let status = `📊 SUIT: Assembled: ${this.suit.assembled?'YES':'NO'}, Power: ${this.suit.power?'ON':'OFF'}, Shield: ${this.suit.shield?'UP':'DOWN'}, Charge: ${this.suit.charge}%`;
+            this.speak(status);
+            return;
+        }
+        if (cmd.includes("help")) {
+            this.showHelp();
+            return;
+        }
+        const responses = [`I heard you say "${command}". Try 'Help' for commands.`, `Interesting. Say 'Help' to see options.`];
+        this.speak(responses[Math.floor(Math.random() * responses.length)]);
+    }
+
+    chargeUp(target) {
+        this.suit.charge = 0;
+        const steps = [0,10,25,50,75,100,150,200,250,300,350,400];
+        steps.forEach((level, idx) => {
+            setTimeout(() => {
+                this.suit.charge = level;
+                this.updateUI();
+                if (level === 400) this.speak("🔥 400% FULLY CHARGED!");
+            }, idx * 150);
+        });
+    }
+
+    showHelp() {
+        const help = `📋 LUKE COMMANDS: "Assemble suit" "Power on/off" "Charge mode" "Fight mode" "Protect mode" "Shoot beam" "Fly me home" "Suit status" "Help"`;
+        this.speak("Help displayed in chat.");
+        this.addLukeMessage(help);
+    }
+
+    updateUI() {
+        const dot = document.getElementById('statusDot');
+        if (this.voiceLock.locked) {
+            dot.className = 'status-dot red pulse';
+            document.getElementById('statusText').textContent = 'LOCKED';
+        } else {
+            dot.className = 'status-dot green pulse';
+            document.getElementById('statusText').textContent = 'ONLINE';
+        }
+        document.getElementById('chargeLevel').textContent = `${this.suit.charge}%`;
+        document.getElementById('chargePercent').textContent = `${this.suit.charge}%`;
+        document.getElementById('chargeBarFill').style.width = `${Math.min(this.suit.charge / 4, 100)}%`;
+        document.getElementById('shieldStatus').textContent = this.suit.shield ? '🟢 ACTIVE' : '🔴 OFF';
+        const icon = document.getElementById('suitIcon');
+        const statusText = document.getElementById('suitStatusText');
+        const details = document.getElementById('suitDetails');
+        if (this.voiceLock.locked) {
+            icon.textContent = '🔒';
+            statusText.textContent = 'SUIT LOCKED';
+            details.textContent = 'Say "Iron Man suit unlock" to begin';
+        } else if (this.suit.assembled && this.suit.power) {
+            icon.textContent = '🦾';
+            statusText.textContent = '🦾 SUIT ACTIVE';
+            details.textContent = `Charge: ${this.suit.charge}% | Shield: ${this.suit.shield?'UP':'DOWN'}`;
+        } else {
+            icon.textContent = '🦾';
+            statusText.textContent = 'SUIT STANDBY';
+            details.textContent = 'Say "Assemble suit" to begin.';
+        }
+    }
+}
+
+const luke = new LukeAI();
+const input = document.getElementById('commandInput');
+const sendBtn = document.getElementById('sendButton');
+const voiceBtn = document.getElementById('voiceButton');
+
+function sendCommand() {
+    const command = input.value.trim();
+    if (command) {
+        luke.addUserMessage(`⌨️ ${command}`);
+        luke.processCommand(command);
+        input.value = '';
+        input.focus();
+    }
+}
+
+function sendQuick(command) {
+    input.value = command;
+    sendCommand();
+}
+
+voiceBtn.addEventListener('click', () => { luke.startListening(); });
+sendBtn.addEventListener('click', sendCommand);
+input.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendCommand(); });
+setTimeout(() => input.focus(), 500);
+console.log('🦾 LUKE AI is ready!');
+console.log('🔐 Say "Iron Man suit unlock" to begin.');
+</script>
+
+</body>
+</html>
